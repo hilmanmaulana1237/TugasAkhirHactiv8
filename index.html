@@ -5,22 +5,77 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gemini AI Chatbot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 
 <body>
-  <div class="container">
-    <h1>Gemini AI Chatbot</h1>
-    <div id="chat-box" class="chat-box"></div>
-    <form id="chat-form">
-      <select id="model-select" required>
-        <option value="deepseek/deepseek-r1-0528:free">DeepSeek R1 (Free)</option>
-        <option value="google/gemini-2.0-flash-lite-preview-02-05:free">Gemini 2.0 Flash (Free)</option>
-        <option value="meta-llama/llama-3-8b-instruct:free">Llama 3 8B (Free)</option>
-      </select>
-      <input type="text" id="user-input" placeholder="Type your message..." autocomplete="off" required />
-      <button type="submit">Send</button>
-    </form>
+  <div class="app-container">
+
+    <!-- Header -->
+    <header class="chat-header">
+      <div class="logo">
+        <i class="fa-solid fa-robot"></i>
+        <h1>AI Chatbot</h1>
+      </div>
+      <button id="settings-toggle" class="icon-btn" title="Settings">
+        <i class="fa-solid fa-gear"></i>
+      </button>
+    </header>
+
+    <!-- Settings Panel (Collapsible) -->
+    <div id="settings-panel" class="settings-panel hidden">
+      <div class="settings-content">
+        <h3>Settings</h3>
+
+        <div class="form-group">
+          <label for="api-key-input">OpenRouter API Key</label>
+          <div class="input-wrapper">
+            <input type="password" id="api-key-input" placeholder="sk-or-v1-..." />
+            <button id="save-key-btn" class="primary-btn small">Save</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Actions</label>
+          <button id="clear-btn" class="danger-btn full-width">
+            <i class="fa-solid fa-trash"></i> Clear Chat History
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chat Area -->
+    <main id="chat-box" class="chat-box">
+      <div class="welcome-message">
+        <i class="fa-solid fa-comments"></i>
+        <h2>Welcome!</h2>
+        <p>Select a model below and start chatting.</p>
+      </div>
+    </main>
+
+    <!-- Input Area -->
+    <footer class="input-area">
+      <form id="chat-form">
+        <div class="model-selector">
+          <select id="model-select" required>
+            <option value="deepseek/deepseek-r1-0528:free">DeepSeek R1 (Free)</option>
+          </select>
+        </div>
+
+        <div class="input-wrapper">
+          <input type="text" id="user-input" placeholder="Type your message..." autocomplete="off" required />
+          <button type="submit" class="send-btn">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </div>
+      </form>
+    </footer>
+
   </div>
   <script src="script.js"></script>
 </body>
