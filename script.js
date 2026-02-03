@@ -8,13 +8,10 @@ const saveKeyBtn = document.getElementById('save-key-btn');
 const settingsToggle = document.getElementById('settings-toggle');
 const settingsPanel = document.getElementById('settings-panel');
 
-// Default API Key (Obfuscated to avoid git scanning)
-// Note: This is Base64 encoded. It prevents automated scanners from banning the key,
-// but it is NOT secure against human inspection.
+// Default API Key (Obfuscated)
 const ENCODED_KEY = "c2stb3ItdjEtNjQyNDk3ZjNlNDlmNzk4M2Q0NTUwZDFlZDlmNzMwYzgwYzE2MjNiODlkZTc4MmI0M2RhMmE1Y2RlMDA4MjlhYg==";
 const DEFAULT_API_KEY = atob(ENCODED_KEY);
 
-// Toggle Settings
 settingsToggle.addEventListener('click', () => {
   if (settingsPanel.classList.contains('hidden')) {
     settingsPanel.classList.remove('hidden');
@@ -25,10 +22,8 @@ settingsToggle.addEventListener('click', () => {
   }
 });
 
-// Load history from local storage
 let chatHistory = JSON.parse(localStorage.getItem('chatHistory')) || [];
 
-// Load Key: Use saved key, OR default key
 let savedKey = localStorage.getItem('openRouterApiKey');
 if (!savedKey) {
   savedKey = DEFAULT_API_KEY;
@@ -36,7 +31,6 @@ if (!savedKey) {
 }
 apiKeyInput.value = savedKey;
 
-// Save API Key
 saveKeyBtn.addEventListener('click', () => {
   const key = apiKeyInput.value.trim();
   if (key) {
@@ -47,7 +41,6 @@ saveKeyBtn.addEventListener('click', () => {
   }
 });
 
-// Render existing history
 function renderHistory() {
   chatBox.innerHTML = '';
 
@@ -70,7 +63,6 @@ function renderHistory() {
 
 renderHistory();
 
-// Clear chat functionality
 clearBtn.addEventListener('click', () => {
   if (confirm("Are you sure you want to clear the chat history?")) {
     localStorage.removeItem('chatHistory');
@@ -102,17 +94,14 @@ form.addEventListener('submit', async function (e) {
 
   input.value = '';
 
-  // Create Bot Message Bubble
   const botMessageDiv = document.createElement('div');
   botMessageDiv.classList.add('message', 'bot');
   chatBox.appendChild(botMessageDiv);
   chatBox.scrollTop = chatBox.scrollHeight;
 
-  // Create Content Span
   const contentSpan = document.createElement('span');
   botMessageDiv.appendChild(contentSpan);
 
-  // Create Typing Indicator
   const typingIndicator = document.createElement('div');
   typingIndicator.className = 'typing-indicator';
   typingIndicator.innerHTML = `
@@ -123,14 +112,18 @@ form.addEventListener('submit', async function (e) {
   botMessageDiv.appendChild(typingIndicator);
 
   let fullBotResponse = "";
+  let debugLog = []; // Capture debug info
 
   try {
     const selectedModel = document.getElementById('model-select').value;
 
+    // Simplest prompt to avoid confusing the model
+    const instructions = "You are a helpful AI assistant.";
+
     const messagesPayload = [
       {
         "role": "system",
-        "content": "You are a professional and helpful Customer Service representative."
+        "content": instructions
       },
       ...chatHistory.slice(-5).map(msg => ({ role: msg.role === 'user' ? 'user' : 'assistant', content: msg.content })),
       {
@@ -169,6 +162,44 @@ form.addEventListener('submit', async function (e) {
     let buffer = "";
     let isFirstChunk = true;
 
+    const processLine = (line) => {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed === "data: [DONE]") return;
+
+      if (trimmed.startsWith("data: ")) {
+        try {
+          const jsonStr = trimmed.slice(6);
+          const json = JSON.parse(jsonStr);
+
+          if (json.error) {
+            throw new Error(json.error.message || "Unknown stream error");
+          }
+
+          // Log first chunk for debug
+          if (isFirstChunk) {
+            debugLog.push("First Chunk: " + JSON.stringify(json));
+          }
+
+          const delta = json.choices[0]?.delta || {};
+          const content = delta.content || delta.reasoning || "";
+
+          if (content) {
+            if (isFirstChunk) {
+              if (typingIndicator.parentNode) typingIndicator.remove();
+              isFirstChunk = false;
+            }
+
+            contentSpan.textContent += content;
+            fullBotResponse += content;
+            chatBox.scrollTop = chatBox.scrollHeight;
+          }
+        } catch (e) {
+          debugLog.push("Parse Error: " + e.message);
+          console.warn("Stream parse warning:", e);
+        }
+      }
+    };
+
     try {
       while (true) {
         const { done, value } = await reader.read();
@@ -180,54 +211,36 @@ form.addEventListener('submit', async function (e) {
         buffer = lines.pop();
 
         for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed || trimmed === "data: [DONE]") continue;
-
-          if (trimmed.startsWith("data: ")) {
-            try {
-              const json = JSON.parse(trimmed.slice(6));
-
-              if (json.error) {
-                throw new Error(json.error.message || "Unknown stream error");
-              }
-
-              const content = json.choices[0]?.delta?.content || "";
-              if (content) {
-                if (isFirstChunk) {
-                  if (typingIndicator.parentNode) typingIndicator.remove();
-                  isFirstChunk = false;
-                }
-
-                contentSpan.textContent += content;
-                fullBotResponse += content;
-                chatBox.scrollTop = chatBox.scrollHeight;
-              }
-            } catch (e) {
-              console.warn("Stream parse warning:", e);
-            }
-          }
+          processLine(line);
         }
       }
+      if (buffer) {
+        processLine(buffer);
+      }
     } catch (readError) {
+      if (typingIndicator.parentNode) typingIndicator.remove();
       console.error("Stream read error:", readError);
-      contentSpan.textContent += `\n[Stream Error: ${readError.message}]`;
+      contentSpan.textContent += `\n[Network Error: ${readError.message}]`;
     } finally {
       if (typingIndicator.parentNode) typingIndicator.remove();
     }
 
     if (fullBotResponse) {
       saveMessage('bot', fullBotResponse);
-    } else if (isFirstChunk) {
+    } else {
+      // Debug output on empty response
       if (!contentSpan.textContent) {
-        contentSpan.textContent = "(No response received)";
+        contentSpan.innerHTML = `
+                 <strong>(No response content received)</strong><br>
+                 <small style="color:red">Debug Info:</small><br>
+                 <pre style="font-size:10px; background:#eee; padding:5px;">${debugLog.join('\n') || "No data received from stream."}</pre>
+             `;
       }
     }
 
   } catch (error) {
     if (typingIndicator.parentNode) typingIndicator.remove();
-    if (!contentSpan.textContent) {
-      contentSpan.textContent = "Error: Failed to communicate with the server.";
-    }
+    contentSpan.textContent = "Error: Failed to communicate with the server.";
     console.error(error);
   }
 });
