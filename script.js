@@ -117,8 +117,8 @@ form.addEventListener('submit', async function (e) {
   try {
     const selectedModel = document.getElementById('model-select').value;
 
-    // Simplest prompt to avoid confusing the model
-    const instructions = "You are a helpful AI assistant.";
+    // Strict Indonesian System Prompt
+    const instructions = "Kamu adalah asisten AI yang cerdas. Kamu WAJIB menjawab pertanyaan dalam Bahasa Indonesia yang baik, sopan, dan jelas, tidak peduli bahasa apa yang digunakan pengguna.";
 
     const messagesPayload = [
       {
