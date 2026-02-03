@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini AI Chatbot</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div class="container">
+    <h1>Gemini AI Chatbot</h1>
+    <div id="chat-box" class="chat-box"></div>
+    <form id="chat-form">
+      <select id="model-select" required>
+        <option value="deepseek/deepseek-r1-0528:free">DeepSeek R1 (Free)</option>
+        <option value="google/gemini-2.0-flash-lite-preview-02-05:free">Gemini 2.0 Flash (Free)</option>
+        <option value="meta-llama/llama-3-8b-instruct:free">Llama 3 8B (Free)</option>
+      </select>
+      <input type="text" id="user-input" placeholder="Type your message..." autocomplete="off" required />
+      <button type="submit">Send</button>
+    </form>
+  </div>
+  <script src="script.js"></script>
+</body>
+
+</html>
